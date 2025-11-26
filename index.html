@@ -1,0 +1,404 @@
+import React from "react";
+import CTTrainingPlanner from "./CTTrainingPlanner";
+
+function App() {
+  return (
+    <div>
+      <CTTrainingPlanner />
+    </div>
+  );
+}
+
+export default App;
+import React, { useMemo, useState } from "react";
+
+const DEMO_METHODS = [
+  {
+    id: "front_squat",
+    name: "Front Squat",
+    description:
+      "Bilateralní kvadricepsově dominantní grind cvik pro rozvoj síly a hypertrofie dolních končetin.",
+    category: "grind",
+    complexity: "simple",
+    pattern: ["squat"],
+    tags: ["bilateral", "vertical", "supported"],
+    intention: ["strength", "hypertrophy"],
+  },
+  {
+    id: "trap_bar_jump",
+    name: "Trap Bar Jump",
+    description:
+      "Výbušný odraz s trap barem – jednoduchý ballistic hinge/jump pro RFD a explozivní sílu.",
+    category: "ballistic",
+    complexity: "simple",
+    pattern: ["hinge", "jump"],
+    tags: ["bilateral", "vertical", "accelerative"],
+    intention: ["RFD", "explosive_power"],
+  },
+];const DEMO_METHODS = [
+{
+  id: "front_squat",
+  name: "Front Squat",
+  ...
+},
+{
+  id: "trap_bar_jump",
+  name: "Trap Bar Jump",
+  ...
+},
+];
+{
+  id: "rfess",
+  name: "Rear Foot Elevated Split Squat",
+  description: "Unilaterální dřep s oporou zadní nohy pro sílu a stabilitu.",
+  category: "grind",
+  complexity: "complex",
+  pattern: ["squat"],
+  tags: ["unilateral", "supported"],
+  intention: ["strength", "coordination"],
+},
+
+
+const categoryLabels: Record<string, string> = {
+  grind: "Grinding (síla)",
+  ballistic: "Ballistic (výbušnost)",
+};
+
+const complexityLabels: Record<string, string> = {
+  simple: "Simple (jednoduché)",
+  complex: "Complex (komplexní)",
+};
+
+const patternLabels: Record<string, string> = {
+  push: "Push",
+  pull: "Pull",
+  squat: "Squat",
+  hinge: "Hinge",
+  carry: "Carry",
+  core: "Core",
+  jump: "Jump",
+  throw: "Throw",
+  sprint: "Sprint",
+  rotation: "Rotation",
+  other: "Other",
+};
+
+const intentionLabels: Record<string, string> = {
+  strength: "Síla",
+  hypertrophy: "Hypertrofie",
+  RFD: "RFD",
+  explosive_power: "Explozivní síla",
+  elastic_reactivity: "Elasticita / reaktivita",
+  acceleration: "Akcelerace",
+  deceleration: "Decelerace",
+  coordination: "Koordinace",
+  endurance: "Vytrvalost",
+};
+
+function getQuadrantKey(method: any): string {
+  if (method.category === "grind" && method.complexity === "simple")
+    return "simple_grind";
+  if (method.category === "grind" && method.complexity === "complex")
+    return "complex_grind";
+  if (method.category === "ballistic" && method.complexity === "simple")
+    return "simple_ballistic";
+  return "complex_ballistic";
+}
+
+const defaultFilters = {
+  search: "",
+  category: "all",
+  complexity: "all",
+  pattern: "all",
+  intention: "all",
+};
+
+export default function CTTrainingPlanner() {
+  const [filters, setFilters] = useState(defaultFilters);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  const dataset = DEMO_METHODS;
+
+  const filtered = useMemo(() => {
+    return dataset.filter((m) => {
+      if (filters.category !== "all" && m.category !== filters.category)
+        return false;
+      if (
+        filters.complexity !== "all" &&
+        m.complexity !== filters.complexity
+      )
+        return false;
+      if (filters.pattern !== "all" && !m.pattern.includes(filters.pattern))
+        return false;
+      if (
+        filters.intention !== "all" &&
+        !m.intention.includes(filters.intention)
+      )
+        return false;
+      if (filters.search.trim().length > 0) {
+        const q = filters.search.toLowerCase();
+        const haystack = `${m.name} ${m.description} ${m.tags.join(
+          " "
+        )}`.toLowerCase();
+        if (!haystack.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [dataset, filters]);
+
+  const selectedMethod =
+    filtered.find((m) => m.id === selectedId) ?? filtered[0] ?? null;
+
+  return (
+    <div style={{ padding: "16px", fontFamily: "system-ui, sans-serif" }}>
+      <h1>CT SaaS Training Planner</h1>
+      <p style={{ fontSize: "0.9rem", color: "#555" }}>
+        Plánovač založený na modelu Complementary Training: Grinding vs.
+        Ballistic × Simple vs. Complex.
+      </p>
+
+      {/* Filtry */}
+      <div
+        style={{
+          marginTop: "16px",
+          padding: "12px",
+          border: "1px solid #ddd",
+          borderRadius: "8px",
+        }}
+      >
+        <div style={{ marginBottom: "8px", fontWeight: 600 }}>Filtry</div>
+        <div
+          style={{
+            display: "grid",
+            gap: "8px",
+            gridTemplateColumns: "2fr 1fr 1fr 1fr 1fr",
+          }}
+        >
+          <input
+            type="text"
+            placeholder="Hledat název / popis…"
+            value={filters.search}
+            onChange={(e) =>
+              setFilters((f) => ({ ...f, search: e.target.value }))
+            }
+            style={{ padding: "4px 8px", fontSize: "0.9rem" }}
+          />
+          <select
+            value={filters.category}
+            onChange={(e) =>
+              setFilters((f) => ({
+                ...f,
+                category: e.target.value,
+              }))
+            }
+          >
+            <option value="all">Grinding + Ballistic</option>
+            <option value="grind">Pouze Grinding</option>
+            <option value="ballistic">Pouze Ballistic</option>
+          </select>
+          <select
+            value={filters.complexity}
+            onChange={(e) =>
+              setFilters((f) => ({
+                ...f,
+                complexity: e.target.value,
+              }))
+            }
+          >
+            <option value="all">Simple + Complex</option>
+            <option value="simple">Pouze Simple</option>
+            <option value="complex">Pouze Complex</option>
+          </select>
+          <select
+            value={filters.pattern}
+            onChange={(e) =>
+              setFilters((f) => ({
+                ...f,
+                pattern: e.target.value,
+              }))
+            }
+          >
+            <option value="all">Všechny vzory</option>
+            {Object.keys(patternLabels).map((p) => (
+              <option key={p} value={p}>
+                {patternLabels[p]}
+              </option>
+            ))}
+          </select>
+          <select
+            value={filters.intention}
+            onChange={(e) =>
+              setFilters((f) => ({
+                ...f,
+                intention: e.target.value,
+              }))
+            }
+          >
+            <option value="all">Všechny cíle</option>
+            {Object.keys(intentionLabels).map((i) => (
+              <option key={i} value={i}>
+                {intentionLabels[i]}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {/* Kvadranty */}
+      <div
+        style={{
+          marginTop: "16px",
+          padding: "12px",
+          border: "1px solid #ddd",
+          borderRadius: "8px",
+        }}
+      >
+        <div style={{ fontWeight: 600, marginBottom: "8px" }}>
+          Kvadranty CT modelu
+        </div>
+        <div
+          style={{
+            display: "grid",
+            gap: "8px",
+            gridTemplateColumns: "1fr 1fr",
+            fontSize: "0.85rem",
+          }}
+        >
+          {[
+            "simple_grind",
+            "complex_grind",
+            "simple_ballistic",
+            "complex_ballistic",
+          ].map((q) => {
+            const methodsInQuadrant = filtered.filter(
+              (m) => getQuadrantKey(m) === q
+            );
+            return (
+              <div
+                key={q}
+                style={{
+                  border: "1px solid #eee",
+                  borderRadius: "6px",
+                  padding: "8px",
+                }}
+              >
+                <div style={{ fontWeight: 600 }}>
+                  {q.replace("_", " ")} ({methodsInQuadrant.length})
+                </div>
+                <ul style={{ margin: 0, paddingLeft: "16px" }}>
+                  {methodsInQuadrant.slice(0, 4).map((m) => (
+                    <li key={m.id}>{m.name}</li>
+                  ))}
+                  {methodsInQuadrant.length === 0 && (
+                    <li style={{ color: "#888" }}>Žádné metody</li>
+                  )}
+                </ul>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Seznam + detail */}
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "2fr 3fr",
+          gap: "16px",
+          marginTop: "16px",
+        }}
+      >
+        <div
+          style={{
+            border: "1px solid #ddd",
+            borderRadius: "8px",
+            padding: "8px",
+            maxHeight: "320px",
+            overflowY: "auto",
+          }}
+        >
+          <div style={{ fontWeight: 600, marginBottom: "8px" }}>
+            Seznam metod ({filtered.length} / {dataset.length})
+          </div>
+          {filtered.map((m) => (
+            <div
+              key={m.id}
+              onClick={() => setSelectedId(m.id)}
+              style={{
+                border: "1px solid #eee",
+                borderRadius: "6px",
+                padding: "6px 8px",
+                marginBottom: "6px",
+                cursor: "pointer",
+                backgroundColor:
+                  selectedMethod && selectedMethod.id === m.id
+                    ? "#f0f4ff"
+                    : "white",
+              }}
+            >
+              <div style={{ fontWeight: 600, fontSize: "0.9rem" }}>
+                {m.name}
+              </div>
+              <div style={{ fontSize: "0.8rem", color: "#555" }}>
+                {m.description}
+              </div>
+              <div style={{ marginTop: "4px", fontSize: "0.75rem" }}>
+                {categoryLabels[m.category]} • {complexityLabels[m.complexity]}
+              </div>
+            </div>
+          ))}
+          {filtered.length === 0 && (
+            <div style={{ fontSize: "0.85rem", color: "#777" }}>
+              Pro zadané filtry nebyly nalezeny žádné metody.
+            </div>
+          )}
+        </div>
+
+        <div
+          style={{
+            border: "1px solid #ddd",
+            borderRadius: "8px",
+            padding: "8px",
+            minHeight: "200px",
+          }}
+        >
+          <div style={{ fontWeight: 600, marginBottom: "8px" }}>
+            Detail metody
+          </div>
+          {!selectedMethod && (
+            <div style={{ fontSize: "0.85rem", color: "#777" }}>
+              Vyber metodu vlevo.
+            </div>
+          )}
+          {selectedMethod && (
+            <>
+              <h2 style={{ margin: 0 }}>{selectedMethod.name}</h2>
+              <p style={{ fontSize: "0.9rem", color: "#555" }}>
+                {selectedMethod.description}
+              </p>
+              <p style={{ fontSize: "0.85rem" }}>
+                <strong>Kategorie:</strong> {categoryLabels[selectedMethod.category]} (
+                {complexityLabels[selectedMethod.complexity]})
+              </p>
+              <p style={{ fontSize: "0.85rem" }}>
+                <strong>Pattern:</strong>{" "}
+                {selectedMethod.pattern.map((p) => patternLabels[p]).join(", ")}
+              </p>
+              <p style={{ fontSize: "0.85rem" }}>
+                <strong>Tréninkové cíle:</strong>{" "}
+                {selectedMethod.intention
+                  .map((i) => intentionLabels[i])
+                  .join(", ")}
+              </p>
+              {selectedMethod.tags.length > 0 && (
+                <p style={{ fontSize: "0.85rem" }}>
+                  <strong>Tagy:</strong> {selectedMethod.tags.join(", ")}
+                </p>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
